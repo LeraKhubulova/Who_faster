@@ -12,7 +12,7 @@
         <!-- Декоративные колеса -->
         <div class="wheel wheel-1"></div>
         <div class="wheel wheel-2"></div>
-        
+        
         <!-- Шапка с иконками -->
         <div class="header">
             <div class="profile-summary" title="Профиль LingvoGameOs">
@@ -25,10 +25,10 @@
                 <span></span>
             </div>
         </div>
-        
+        
         <!-- Заголовок игры -->
         <h1 class="game-title">ЧИ РӔВДЗДӔР</h1>
-        
+        
         <!-- Кнопки -->
         <div class="buttons">
             <button class="btn btn-play" onclick="openRegister()">
@@ -118,35 +118,35 @@
         function openRegister() {
             document.getElementById('registerModal').style.display = 'flex';
         }
-        
+        
         // Закрыть окно регистрации
         function closeRegister() {
             document.getElementById('registerModal').style.display = 'none';
         }
-        
+        
         // Открыть окно правил (осетинская версия)
         function openRules() {
             document.getElementById('rulesModalOs').style.display = 'flex';
         }
-        
+        
         // Закрыть окно правил
         function closeRules() {
             document.getElementById('rulesModalOs').style.display = 'none';
             document.getElementById('rulesModalRu').style.display = 'none';
         }
-        
+        
         // Переключить на русский язык
         function switchToRu() {
             document.getElementById('rulesModalOs').style.display = 'none';
             document.getElementById('rulesModalRu').style.display = 'flex';
         }
-        
+        
         // Переключить на осетинский язык
         function switchToOs() {
             document.getElementById('rulesModalRu').style.display = 'none';
             document.getElementById('rulesModalOs').style.display = 'flex';
         }
-        
+        
         // Закрытие по клику на затемненную область
         window.onclick = function(event) {
             if (event.target.classList.contains('modal-overlay')) {

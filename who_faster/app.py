@@ -4,7 +4,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import os
 import random
 
-from api_rudzyng import ApiError, get_game_session, post_points
+from api_rudzyng import ApiError, get_user_info, post_points, account_login
 
 db = SQLAlchemy()
 
@@ -24,11 +24,18 @@ bp = Blueprint("main", __name__)
 @bp.route("/", methods=["GET", "POST"])
 @bp.route("/start", methods=["GET", "POST"])
 def index():
-    # игровая сессия портала: iframe передаёт ?session=<id>&token=<hmac>
-    try:
-        get_game_session()
-    except ApiError as exc:
-        return f"Игровая сессия отклонена: {exc}", 401
+    # sessionId приходит как query-параметр: /start?sessionId={sessionId}
+    session_id = request.args.get("sessionId") or session.get("game_session_id")
+    if session_id:
+        session["game_session_id"] = session_id
+
+    user_info = None
+    if session_id:
+        try:
+            user_info = get_user_info(session_id)
+        except ApiError:
+            user_info = None
+
     if request.method == "POST":
         p1 = request.form.get("player1_name", "").strip() or "Игрок 1"
         p2 = request.form.get("player2_name", "").strip() or "Игрок 2"
@@ -39,7 +46,29 @@ def index():
 
         return redirect(url_for("main.game"))
 
-    return render_template("index.html")
+    return render_template("index.html", user_info=user_info)
+
+
+@bp.route("/api/account/login", methods=["POST"])
+def portal_account_login():
+    """POST /api/account/login: {"sessionId", "login", "password"} ->
+    {"sessionId", "userId", "name", "points"} или пустой json."""
+    session_id = session.get("game_session_id")
+    if not session_id:
+        return jsonify({}), 400
+    data = request.get_json() or {}
+    login = data.get("login")
+    password = data.get("password")
+    try:
+        result = account_login(session_id, login, password)
+    except ApiError:
+        return jsonify({})
+    if result is None:
+        return jsonify({})
+    # Пользователь вошёл — сохраняем его данные
+    session["portal_user_name"] = result["name"]
+    session["portal_total_points"] = result["points"]
+    return jsonify(result)
 
 
 @bp.route("/game", methods=["GET", "POST"])
@@ -146,9 +175,10 @@ def results():
             int(session["final_score_p1"] or 0),
             int(session["final_score_p2"] or 0),
         )
-        if winner_score > 0:
+        session_id = session.get("game_session_id")
+        if winner_score > 0 and session_id:
             try:
-                post_points(winner_score)
+                post_points(session_id, mission_id=1, points=winner_score, delta_time="00:00:00")
             except Exception as e:
                 print(f"Не удалось начислить баллы: {e}")
 
